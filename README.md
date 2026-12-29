@@ -1,3 +1,65 @@
+# TradingPlatform
+
+Plateforme de trading Laravel : cours des cryptomonnaies en temps réel (Binance) et actions de la Bourse de Casablanca,
+authentification, portefeuille personnel (Wallet) et ordres d'achat / vente.
+
+Projet réalisé par **Ahmed Bouhtit** dans le cadre du Contrôle Continu N°2 (PHP, AJAX et MySQL), à partir du dépôt
+[HatimOA/TradingPlatform](https://github.com/HatimOA/TradingPlatform).
+
+## Installation en local (MySQL / phpMyAdmin)
+
+Prérequis : PHP 8.2 à 8.4, Composer, MySQL (XAMPP ou autre).
+
+```bash
+git clone https://github.com/Ahmedbht/TradingPlatform.git
+cd TradingPlatform
+composer install
+cp .env.example .env          # Windows : copy .env.example .env
+php artisan key:generate
+```
+
+Créer la base `trading_platform` dans phpMyAdmin (interclassement `utf8mb4_unicode_ci`), puis dans `.env` :
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=trading_platform
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+```bash
+php artisan migrate --seed        # crée les 13 tables + les 10 actifs (6 Casablanca, 4 Binance)
+php artisan market:sync-binance   # récupère les cours BTC, ETH, BNB, SOL depuis Binance
+php artisan serve                 # http://127.0.0.1:8000
+```
+
+Le script SQL équivalent (structure + actifs) est dans [`database/sql/trading_platform.sql`](database/sql/trading_platform.sql) :
+on peut aussi l'importer directement dans phpMyAdmin (onglet *Importer*).
+
+### Base de données
+
+| Table | Clés | Relation |
+|---|---|---|
+| `users` | PK `id`, `email` UNIQUE | |
+| `wallets` | PK `id`, FK `user_id` UNIQUE → `users.id` | users 1 — 1 wallets |
+| `assets` | PK `id`, `symbol` UNIQUE | |
+| `market_prices` | PK `id`, FK `asset_id` → `assets.id` | assets 1 — N market_prices |
+| `orders` | PK `id`, FK `user_id` → `users.id`, FK `asset_id` → `assets.id` | users 1 — N orders, assets 1 — N orders |
+
+### Modifications apportées au projet d'origine
+
+- Les migrations `create_assets_table`, `create_market_prices_table` et `create_orders_table` n'avaient pas de date :
+  elles étaient exécutées après la migration qui modifie `market_prices`, donc `php artisan migrate` échouait sur une base vide.
+  Elles sont maintenant datées et s'exécutent dans le bon ordre.
+- Ajout des migrations des tables `sessions`, `password_reset_tokens`, `cache`, `cache_locks`, `jobs`, `job_batches`
+  et `failed_jobs` (le `.env` utilise les drivers `database` pour les sessions, le cache et la file d'attente).
+- Ajout de `AssetSeeder` : 6 actions de la Bourse de Casablanca (IAM, ATW, BCP, CIH, CDM, CMA) et 4 cryptomonnaies Binance.
+- Ajout du script SQL `database/sql/trading_platform.sql`.
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">
